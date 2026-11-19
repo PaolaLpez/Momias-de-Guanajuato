@@ -35,13 +35,24 @@ public class Nivel4Setup : MonoBehaviour
             gen.AddComponent<GeneradorPanteonNivel4>();
         }
 
-        // 4. Configurar Cámara Principal y Seguimiento
+        // 4. Garantizar TouchControlsManager
+        if (TouchControlsManager.Instance == null)
+        {
+            GameObject tc = new GameObject("TouchControlsManager");
+            tc.AddComponent<TouchControlsManager>();
+        }
+        else
+        {
+            TouchControlsManager.Instance.ResetearEstadosPorNivel();
+        }
+
+        // 5. Configurar Cámara Principal y Seguimiento
         ConfigurarCamara();
 
-        // 5. Configurar Iluminación Global
+        // 6. Configurar Iluminación Global
         ConfigurarIluminacionGlobal();
 
-        // 6. Configurar Vigilante (Personaje principal de Nivel 2)
+        // 7. Configurar Vigilante (Personaje principal de Nivel 2)
         ConfigurarVigilante();
     }
 

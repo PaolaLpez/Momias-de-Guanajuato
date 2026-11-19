@@ -29,3 +29,12 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Builds & recovery
+.utmp/
+BuildWeb/
+BuildWeb.zip
+Assets/_Recovery/
+*.slnx
+*.bat
+powershell.exe

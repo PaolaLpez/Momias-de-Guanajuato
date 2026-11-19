@@ -72,7 +72,7 @@ public class EsconditeNivel4 : MonoBehaviour
 
         if (!jugadorCerca && !ocupado) return;
 
-        if (timerCooldown <= 0f && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)))
+        if (timerCooldown <= 0f && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || TouchControlsManager.IsInteractTriggered() || TouchControlsManager.IsJumpTriggered()))
         {
             if (!ocupado)
             {

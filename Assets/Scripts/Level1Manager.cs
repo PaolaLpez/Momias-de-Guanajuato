@@ -736,19 +736,21 @@ public class Level1Manager : MonoBehaviour
                 return;
             }
 
-            // 1. HUD SUPERIOR: VIGILANTE (IZQUIERDA)
-            float boxW = 210f * s;
-            float boxH = 64f * s;
+            // 1. HUD SUPERIOR: VIGILANTE (RECORRIDO A LA DERECHA PARA DEJAR LA ESQUINA AL BOTÓN DE AJUSTES)
+            float pad = 10f * s;
+            float padX = 86f * s;
+            float padY = 10f * s;
+            float boxW = 226f * s;
+            float boxH = 72f * s;
             float barraW = 120f * s;
             float barraH = 11f * s;
-            float pad = 10f * s;
 
-            GUI.Box(new Rect(pad, pad, boxW, boxH), "", boxStyle);
-            GUI.Label(new Rect(pad + 8 * s, pad + 2 * s, boxW - 16 * s, 18 * s), "VIGILANTE", headerStyle);
+            GUI.Box(new Rect(padX, padY, boxW, boxH), "", boxStyle);
+            GUI.Label(new Rect(padX + 8 * s, padY + 2 * s, boxW - 16 * s, 18 * s), "VIGILANTE", headerStyle);
             float pctVigilante = player != null ? Mathf.Clamp01(player.vidaActual / player.vidaMaxima) : 0f;
-            GUI.DrawTexture(new Rect(pad + 8 * s, pad + 20 * s, barraW, barraH), texFondoBarra);
-            GUI.DrawTexture(new Rect(pad + 8 * s, pad + 20 * s, barraW * pctVigilante, barraH), texVidaVigilante);
-            GUI.Label(new Rect(pad + 8 * s + barraW + 6 * s, pad + 17 * s, 50 * s, 18 * s), $"{(int)(pctVigilante * 100)}%", textStyle);
+            GUI.DrawTexture(new Rect(padX + 8 * s, padY + 20 * s, barraW, barraH), texFondoBarra);
+            GUI.DrawTexture(new Rect(padX + 8 * s, padY + 20 * s, barraW * pctVigilante, barraH), texVidaVigilante);
+            GUI.Label(new Rect(padX + 8 * s + barraW + 6 * s, padY + 17 * s, 50 * s, 18 * s), $"{(int)(pctVigilante * 100)}%", textStyle);
 
             bool tieneLlaveActual = (player != null && player.tieneLlave) || (currentState == LevelState.KeyAcquired);
             PistolController pistolRef = player != null ? player.GetComponent<PistolController>() : null;
@@ -762,7 +764,9 @@ public class Level1Manager : MonoBehaviour
             else
                 objText = "Busca tu pistola en la Oficina Noroeste";
 
-            GUI.Label(new Rect(pad + 8 * s, pad + 35 * s, boxW - 16 * s, 24 * s), "Obj: " + objText, textStyle);
+            GUIStyle objStyle = new GUIStyle(textStyle);
+            objStyle.wordWrap = true;
+            GUI.Label(new Rect(padX + 8 * s, padY + 34 * s, boxW - 16 * s, 34 * s), "Obj: " + objText, objStyle);
 
             // 2. RELOJ DEL MUSEO (CENTRO SUPERIOR)
             float relojW = 270f * s;
@@ -777,7 +781,8 @@ public class Level1Manager : MonoBehaviour
             GUI.Label(new Rect(relojRect.x, relojRect.y + 30 * s, relojW, 20 * s), $"<color=#CCCCCC>Escapa antes de la 1:00 AM ({tiempoRestanteStr})</color>", clockSubStyle);
 
             // Botón de mapa
-            string mapBtnText = (camFollow != null && camFollow.EstaViendoMapaCompleto()) ? "[M] Zoom Jugador" : "[M] Ver Museo Completo";
+            string prefijoM = TouchControlsManager.DebeMostrarAyudaTeclado ? "[M] " : "";
+            string mapBtnText = (camFollow != null && camFollow.EstaViendoMapaCompleto()) ? $"{prefijoM}Zoom Jugador" : $"{prefijoM}Ver Museo Completo";
             float mapBtnW = 170f * s;
             float mapBtnH = 24f * s;
             if (GUI.Button(new Rect((vw - mapBtnW) / 2f, relojRect.yMax + 4 * s, mapBtnW, mapBtnH), mapBtnText, buttonStyle))
@@ -818,10 +823,13 @@ public class Level1Manager : MonoBehaviour
                 GUI.Label(bRect, bannerMessage, bStyle);
             }
 
-            // 5. GUÍA DE CONTROLES INFERIOR
-            float ctrlW = Mathf.Min(560f * s, vw - 20f);
-            float ctrlH = 24 * s;
-            GUI.Label(new Rect(10 * s, vh - ctrlH - 4 * s, ctrlW, ctrlH), "<color=#AAAAAA>Flechas: Mover | Espacio: Saltar | Z: Tolete | X: Pistola | L: Luces | M: Ver Mapa</color>", textStyle);
+            // 5. GUÍA DE CONTROLES INFERIOR (Solo visible en Laptop / PC)
+            if (TouchControlsManager.DebeMostrarAyudaTeclado)
+            {
+                float ctrlW = Mathf.Min(560f * s, vw - 20f);
+                float ctrlH = 24 * s;
+                GUI.Label(new Rect(10 * s, vh - ctrlH - 4 * s, ctrlW, ctrlH), "<color=#AAAAAA>Flechas: Mover | Espacio: Saltar | Z: Tolete | X: Pistola | L: Luces | M: Ver Mapa</color>", textStyle);
+            }
         }
         finally
         {

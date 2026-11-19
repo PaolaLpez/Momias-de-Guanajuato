@@ -32,6 +32,24 @@ public class TouchControlsManager : MonoBehaviour
     public static bool IsJumpHeld { get; private set; } = false;
     public static bool IsVoiceSimulated { get; set; } = false;
 
+    /// <summary>
+    /// Retorna TRUE únicamente en Laptop / Computadora (Windows, Mac, Linux o Editor).
+    /// En Celular y Tablet (Android, iOS o dispositivo táctil sin teclado físico) retorna FALSE
+    /// para no mostrar leyendas de teclado ("WASD / Espacio / Shift") innecesarias.
+    /// </summary>
+    public static bool DebeMostrarAyudaTeclado
+    {
+        get
+        {
+#if UNITY_ANDROID || UNITY_IOS
+            return false;
+#else
+            // Si está en Editor, PC o WebGL de escritorio se muestra; si es dispositivo táctil de mano no
+            return SystemInfo.deviceType != DeviceType.Handheld;
+#endif
+        }
+    }
+
     private static bool justPressedInteract = false;
     private static bool justPressedJump = false;
 
@@ -63,6 +81,7 @@ public class TouchControlsManager : MonoBehaviour
     private RectTransform btnStealthRect;
     private RectTransform btnMapRect;
     private RectTransform btnCCTVRect;
+    private RectTransform btnMenuAjustesRect;
 
     private Image btnRunImage;
     private Text btnRunText;
@@ -74,6 +93,8 @@ public class TouchControlsManager : MonoBehaviour
     private bool joystickCorriendo = false;
     private bool botonCorrerForzado = false;
     private bool sigiloActivo = false;
+    private bool menuAjustesAbierto = false;
+    private float tiempoEscalaPrevio = 1f;
 
     // Variables del Joystick Flotante
     private int activeFingerId = -1;
@@ -102,6 +123,7 @@ public class TouchControlsManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
+        AudioListener.volume = PlayerPrefs.GetFloat("VolumenGeneral", 1.0f);
         GarantizarEventSystem();
         CrearInterfazTactil();
         ResetearEstadosPorNivel();
@@ -122,6 +144,11 @@ public class TouchControlsManager : MonoBehaviour
 
     public void ResetearEstadosPorNivel()
     {
+        if (menuAjustesAbierto)
+        {
+            menuAjustesAbierto = false;
+            Time.timeScale = 1f;
+        }
         sigiloActivo = false;
         botonCorrerForzado = false;
         joystickCorriendo = false;
@@ -157,9 +184,10 @@ public class TouchControlsManager : MonoBehaviour
         string s = sceneName.ToLower();
         bool esNivel2 = s.Contains("nivel 2") || s.Contains("nivel2");
         bool esNivel3 = s.Contains("nivel 3") || s.Contains("nivel3");
+        bool esNivel4 = s.Contains("nivel 4") || s.Contains("nivel4");
 
-        if (btnStealthRect != null) btnStealthRect.gameObject.SetActive(esNivel2);
-        if (btnMapRect != null) btnMapRect.gameObject.SetActive(esNivel2);
+        if (btnStealthRect != null) btnStealthRect.gameObject.SetActive(esNivel2 || esNivel4);
+        if (btnMapRect != null) btnMapRect.gameObject.SetActive(esNivel2 || esNivel4);
         if (btnCCTVRect != null) btnCCTVRect.gameObject.SetActive(esNivel3);
 
         // Restablecer joystick oculto al cambiar de escena
@@ -225,10 +253,11 @@ public class TouchControlsManager : MonoBehaviour
         // Comienza oculto: solo aparecerá donde toques la pantalla
         joystickBaseRect.gameObject.SetActive(false);
 
-        // 3. BOTÓN "E" (Interactuar / Abrir / Fichas de Historia / Ocultarse)
+        // 3. BOTÓN "E" / ACCIÓN (Interactuar / Abrir / Fichas de Historia / Ocultarse)
+        string iconoAccion = DebeMostrarAyudaTeclado ? "E" : "✋";
         btnInteractRect = CrearBotonAccion(canvasObj.transform, "Btn_Interactuar",
             new Vector2(-115f, 135f), new Vector2(106f, 106f),
-            actionSpriteE, "E", "ACCIÓN", () =>
+            actionSpriteE, iconoAccion, "ACCIÓN", () =>
             {
                 justPressedInteract = true;
             });
@@ -265,7 +294,7 @@ public class TouchControlsManager : MonoBehaviour
             });
         btnStealthImage = btnStealthRect.GetComponent<Image>();
 
-        // 7. BOTÓN "PLANO" (Nivel 2 / Mapa Arquitectónico del Subsuelo)
+        // 7. BOTÓN "PLANO" (Nivel 2 / Mapa Arquitectónico del Subsuelo y Nivel 4 / Mapa del Panteón)
         btnMapRect = CrearBotonAccion(canvasObj.transform, "Btn_Plano",
             new Vector2(-215f, 305f), new Vector2(92f, 92f),
             actionSpriteMap, "🗺", "PLANO", () =>
@@ -273,6 +302,21 @@ public class TouchControlsManager : MonoBehaviour
                 if (PlanoSubterraneoNivel2.Instance != null)
                 {
                     PlanoSubterraneoNivel2.Instance.AlternarVisorPlano();
+                }
+                else if (Camera.main != null)
+                {
+                    CameraFollow cf = Camera.main.GetComponent<CameraFollow>();
+                    if (cf != null)
+                    {
+                        if (cf.permitirTeclaM)
+                        {
+                            cf.AlternarMapaCompleto();
+                        }
+                        else if (Nivel4Manager.Instance != null)
+                        {
+                            Nivel4Manager.Instance.MostrarAviso($"🔒 El mapa [M] se desbloquea al encontrar 2 reliquias ({Nivel4Manager.Instance.ReliquiasRecolectadas}/2).", 3.0f);
+                        }
+                    }
                 }
             });
 
@@ -289,8 +333,8 @@ public class TouchControlsManager : MonoBehaviour
                 }
             });
 
-        // 9. BOTÓN OCULTAR/MOSTRAR TÁCTIL (Arriba a la izquierda, discreto)
-        CrearBotonToggleUI(canvasObj.transform);
+        // 9. BOTÓN DE AJUSTES Y VOLUMEN (En la esquina superior izquierda)
+        CrearBotonMenuAjustes(canvasObj.transform);
 
         ActualizarVisibilidadSegunNivel(SceneManager.GetActiveScene().name);
         ActualizarVisualBotonCorrer();
@@ -429,6 +473,44 @@ public class TouchControlsManager : MonoBehaviour
         return rt;
     }
 
+    private Sprite CrearSpritePildora(int w, int h, int radius, Color fillColor, Color borderColor, int borderThickness)
+    {
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float dx = 0;
+                if (x < radius) dx = radius - x;
+                else if (x > w - radius - 1) dx = x - (w - radius - 1);
+
+                float dy = 0;
+                if (y < radius) dy = radius - y;
+                else if (y > h - radius - 1) dy = y - (h - radius - 1);
+
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                if (dist > radius)
+                {
+                    float alpha = Mathf.Clamp01(radius + 1.2f - dist);
+                    tex.SetPixel(x, y, new Color(borderColor.r, borderColor.g, borderColor.b, borderColor.a * alpha));
+                }
+                else if (dist >= radius - borderThickness || x < borderThickness || x >= w - borderThickness || y < borderThickness || y >= h - borderThickness)
+                {
+                    tex.SetPixel(x, y, borderColor);
+                }
+                else
+                {
+                    tex.SetPixel(x, y, fillColor);
+                }
+            }
+        }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+    }
+
     private void CrearBotonToggleUI(Transform parent)
     {
         GameObject toggleObj = new GameObject("Btn_ToggleTouch");
@@ -438,11 +520,12 @@ public class TouchControlsManager : MonoBehaviour
         rt.anchorMin = new Vector2(0, 1);
         rt.anchorMax = new Vector2(0, 1);
         rt.pivot = new Vector2(0, 1);
-        rt.anchoredPosition = new Vector2(20f, -20f);
-        rt.sizeDelta = new Vector2(110f, 32f);
+        rt.anchoredPosition = new Vector2(180f, -235f);
+        rt.sizeDelta = new Vector2(135f, 44f);
 
         Image img = toggleObj.AddComponent<Image>();
-        img.color = new Color(0.08f, 0.12f, 0.18f, 0.65f);
+        img.sprite = CrearSpritePildora(170, 56, 14, new Color(0.06f, 0.10f, 0.16f, 0.94f), new Color(0.30f, 0.85f, 1f, 0.95f), 4);
+        img.color = Color.white;
 
         Button btn = toggleObj.AddComponent<Button>();
         btn.targetGraphic = img;
@@ -457,10 +540,14 @@ public class TouchControlsManager : MonoBehaviour
         Text txt = txtObj.AddComponent<Text>();
         txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         txt.text = "🎮 TÁCTIL";
-        txt.fontSize = 13;
+        txt.fontSize = 15;
         txt.alignment = TextAnchor.MiddleCenter;
         txt.fontStyle = FontStyle.Bold;
-        txt.color = new Color(0.7f, 0.9f, 1f, 0.9f);
+        txt.color = new Color(0.5f, 0.92f, 1f, 1f);
+
+        Outline outl = txtObj.AddComponent<Outline>();
+        outl.effectColor = new Color(0f, 0f, 0f, 0.95f);
+        outl.effectDistance = new Vector2(1.5f, -1.5f);
 
         btn.onClick.AddListener(() =>
         {
@@ -468,20 +555,92 @@ public class TouchControlsManager : MonoBehaviour
             string scName = SceneManager.GetActiveScene().name.ToLower();
             bool esN2 = scName.Contains("nivel 2") || scName.Contains("nivel2");
             bool esN3 = scName.Contains("nivel 3") || scName.Contains("nivel3");
+            bool esN4 = scName.Contains("nivel 4") || scName.Contains("nivel4");
 
             if (btnInteractRect != null) btnInteractRect.gameObject.SetActive(controlesVisibles);
             if (btnJumpRect != null) btnJumpRect.gameObject.SetActive(controlesVisibles);
             if (btnRunRect != null) btnRunRect.gameObject.SetActive(controlesVisibles);
-            if (btnStealthRect != null) btnStealthRect.gameObject.SetActive(controlesVisibles && esN2);
-            if (btnMapRect != null) btnMapRect.gameObject.SetActive(controlesVisibles && esN2);
+            if (btnStealthRect != null) btnStealthRect.gameObject.SetActive(controlesVisibles && (esN2 || esN4));
+            if (btnMapRect != null) btnMapRect.gameObject.SetActive(controlesVisibles && (esN2 || esN4));
             if (btnCCTVRect != null) btnCCTVRect.gameObject.SetActive(controlesVisibles && esN3);
             if (!controlesVisibles) OcultarJoystick();
             txt.text = controlesVisibles ? "🎮 TÁCTIL" : "🎮 OCULTO";
         });
     }
 
+    private void CrearBotonMenuAjustes(Transform parent)
+    {
+        GameObject btnObj = new GameObject("Btn_MenuAjustes");
+        btnObj.transform.SetParent(parent, false);
+
+        btnMenuAjustesRect = btnObj.AddComponent<RectTransform>();
+        btnMenuAjustesRect.anchorMin = new Vector2(0, 1);
+        btnMenuAjustesRect.anchorMax = new Vector2(0, 1);
+        btnMenuAjustesRect.pivot = new Vector2(0, 1);
+        btnMenuAjustesRect.anchoredPosition = new Vector2(20f, -20f);
+        btnMenuAjustesRect.sizeDelta = new Vector2(138f, 52f);
+
+        Image img = btnObj.AddComponent<Image>();
+        img.sprite = CrearSpritePildora(180, 56, 14, new Color(0.08f, 0.12f, 0.18f, 0.95f), new Color(1f, 0.84f, 0.22f, 1f), 4);
+        img.color = Color.white;
+
+        Button btn = btnObj.AddComponent<Button>();
+        btn.targetGraphic = img;
+
+        GameObject txtObj = new GameObject("Text");
+        txtObj.transform.SetParent(btnObj.transform, false);
+        RectTransform txtRt = txtObj.AddComponent<RectTransform>();
+        txtRt.anchorMin = Vector2.zero;
+        txtRt.anchorMax = Vector2.one;
+        txtRt.sizeDelta = Vector2.zero;
+
+        Text txt = txtObj.AddComponent<Text>();
+        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        txt.text = "⚙ AJUSTES";
+        txt.fontSize = 16;
+        txt.alignment = TextAnchor.MiddleCenter;
+        txt.fontStyle = FontStyle.Bold;
+        txt.color = new Color(1f, 0.90f, 0.35f, 1f);
+
+        Outline outl = txtObj.AddComponent<Outline>();
+        outl.effectColor = new Color(0f, 0f, 0f, 0.95f);
+        outl.effectDistance = new Vector2(1.5f, -1.5f);
+
+        btn.onClick.AddListener(() =>
+        {
+            AlternarMenuAjustes();
+        });
+    }
+
+    public void AlternarMenuAjustes()
+    {
+        string scName = SceneManager.GetActiveScene().name.ToLower();
+        if ((scName.Contains("nivel 4") || scName.Contains("nivel4")) && Nivel4Manager.Instance != null)
+        {
+            Nivel4Manager.Instance.AlternarMenuConfiguracion();
+            return;
+        }
+
+        menuAjustesAbierto = !menuAjustesAbierto;
+        if (menuAjustesAbierto)
+        {
+            tiempoEscalaPrevio = Time.timeScale;
+            Time.timeScale = 0f;
+        }
+        else
+        {
+            Time.timeScale = (tiempoEscalaPrevio <= 0f) ? 1f : tiempoEscalaPrevio;
+        }
+    }
+
     private void Update()
     {
+        // Tecla ESC para abrir/cerrar menú de ajustes en cualquier nivel
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            AlternarMenuAjustes();
+        }
+
         // Si el jugador corre (Shift o botón correr) o el botón de sigilo no corresponde al nivel, desactivar sigilo
         if ((IsRunning || (btnStealthRect != null && !btnStealthRect.gameObject.activeSelf)) && sigiloActivo)
         {
@@ -528,6 +687,21 @@ public class TouchControlsManager : MonoBehaviour
                     {
                         PlanoSubterraneoNivel2.Instance.AlternarVisorPlano();
                     }
+                    else if (Camera.main != null)
+                    {
+                        CameraFollow cf = Camera.main.GetComponent<CameraFollow>();
+                        if (cf != null)
+                        {
+                            if (cf.permitirTeclaM)
+                            {
+                                cf.AlternarMapaCompleto();
+                            }
+                            else if (Nivel4Manager.Instance != null)
+                            {
+                                Nivel4Manager.Instance.MostrarAviso($"🔒 El mapa [M] se desbloquea al encontrar 2 reliquias ({Nivel4Manager.Instance.ReliquiasRecolectadas}/2).", 3.0f);
+                            }
+                        }
+                    }
                 }
                 else if (btnCCTVRect != null && btnCCTVRect.gameObject.activeInHierarchy &&
                     RectTransformUtility.RectangleContainsScreenPoint(btnCCTVRect, mPos, cam))
@@ -537,6 +711,11 @@ public class TouchControlsManager : MonoBehaviour
                         if (!CCTVMonitorNivel3.Instance.monitorAbierto) CCTVMonitorNivel3.Instance.AbrirMonitor();
                         else CCTVMonitorNivel3.Instance.CerrarMonitor();
                     }
+                }
+                else if (btnMenuAjustesRect != null && btnMenuAjustesRect.gameObject.activeInHierarchy &&
+                    RectTransformUtility.RectangleContainsScreenPoint(btnMenuAjustesRect, mPos, cam))
+                {
+                    AlternarMenuAjustes();
                 }
             }
 
@@ -751,5 +930,182 @@ public class TouchControlsManager : MonoBehaviour
         }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    private void OnGUI()
+    {
+        if (!menuAjustesAbierto) return;
+
+        GUI.depth = -9999;
+
+        // Renderizado Responsivo para Celular, Tablet y Laptop
+        Matrix4x4 prevMatrix;
+        float vWidth, vHeight;
+        ResponsiveGUIHelper.BeginScaledGUI(out vWidth, out vHeight, out prevMatrix, 900f, 520f);
+
+        // Fondo oscuro semitransparente que cubre la pantalla
+        Color prevColor = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, 0.75f);
+        GUI.DrawTexture(new Rect(0, 0, vWidth, vHeight), Texture2D.whiteTexture);
+        GUI.color = prevColor;
+
+        // Cuadro central del menú de ajustes
+        float panelW = 540f;
+        float panelH = 430f;
+        float panelX = (vWidth - panelW) * 0.5f;
+        float panelY = (vHeight - panelH) * 0.5f;
+        Rect panelRect = new Rect(panelX, panelY, panelW, panelH);
+
+        GUI.Box(panelRect, "");
+
+        // Título
+        GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
+        titleStyle.fontSize = 24;
+        titleStyle.fontStyle = FontStyle.Bold;
+        titleStyle.alignment = TextAnchor.MiddleCenter;
+        titleStyle.normal.textColor = new Color(1f, 0.85f, 0.25f);
+        GUI.Label(new Rect(panelX, panelY + 15, panelW, 35), "⚙ AJUSTES Y VOLUMEN", titleStyle);
+
+        // Botón cerrar esquina superior derecha [✕]
+        GUIStyle closeStyle = new GUIStyle(GUI.skin.button);
+        closeStyle.fontSize = 18;
+        closeStyle.fontStyle = FontStyle.Bold;
+        if (GUI.Button(new Rect(panelX + panelW - 46, panelY + 10, 36, 36), "✕", closeStyle))
+        {
+            AlternarMenuAjustes();
+            ResponsiveGUIHelper.EndScaledGUI(prevMatrix);
+            return;
+        }
+
+        GUIStyle labelStyle = new GUIStyle(GUI.skin.label);
+        labelStyle.fontSize = 16;
+        labelStyle.fontStyle = FontStyle.Bold;
+        labelStyle.normal.textColor = Color.white;
+
+        GUIStyle valueStyle = new GUIStyle(GUI.skin.label);
+        valueStyle.fontSize = 16;
+        valueStyle.fontStyle = FontStyle.Bold;
+        valueStyle.alignment = TextAnchor.MiddleRight;
+        valueStyle.normal.textColor = new Color(0.4f, 0.9f, 1f);
+
+        GUIStyle miniBtnStyle = new GUIStyle(GUI.skin.button);
+        miniBtnStyle.fontSize = 18;
+        miniBtnStyle.fontStyle = FontStyle.Bold;
+
+        // --- 1. VOLUMEN GENERAL (AudioListener.volume) ---
+        float yPos = panelY + 65;
+        float masterVol = AudioListener.volume;
+        GUI.Label(new Rect(panelX + 35, yPos, 260, 26), "🔊 Volumen General (Master)", labelStyle);
+        GUI.Label(new Rect(panelX + panelW - 135, yPos, 100, 26), $"{Mathf.RoundToInt(masterVol * 100)}%", valueStyle);
+
+        yPos += 30;
+        if (GUI.Button(new Rect(panelX + 35, yPos, 44, 32), "—", miniBtnStyle))
+        {
+            masterVol = Mathf.Clamp01(masterVol - 0.1f);
+            AudioListener.volume = masterVol;
+            PlayerPrefs.SetFloat("VolumenGeneral", masterVol);
+            PlayerPrefs.Save();
+        }
+
+        float nuevoMaster = GUI.HorizontalSlider(new Rect(panelX + 90, yPos + 8, panelW - 180, 24), masterVol, 0f, 1f);
+        if (Mathf.Abs(nuevoMaster - masterVol) > 0.005f)
+        {
+            AudioListener.volume = nuevoMaster;
+            PlayerPrefs.SetFloat("VolumenGeneral", nuevoMaster);
+            PlayerPrefs.Save();
+        }
+
+        if (GUI.Button(new Rect(panelX + panelW - 79, yPos, 44, 32), "＋", miniBtnStyle))
+        {
+            masterVol = Mathf.Clamp01(masterVol + 0.1f);
+            AudioListener.volume = masterVol;
+            PlayerPrefs.SetFloat("VolumenGeneral", masterVol);
+            PlayerPrefs.Save();
+        }
+
+        // --- 2. VOLUMEN MÚSICA / AMBIENTE ---
+        yPos += 48;
+        float musicVol = PlayerPrefs.GetFloat("VolumenMusica", 0.8f);
+        GUI.Label(new Rect(panelX + 35, yPos, 260, 26), "🎵 Música de Fondo", labelStyle);
+        GUI.Label(new Rect(panelX + panelW - 135, yPos, 100, 26), $"{Mathf.RoundToInt(musicVol * 100)}%", valueStyle);
+
+        yPos += 30;
+        if (GUI.Button(new Rect(panelX + 35, yPos, 44, 32), "—", miniBtnStyle))
+        {
+            musicVol = Mathf.Clamp01(musicVol - 0.1f);
+            PlayerPrefs.SetFloat("VolumenMusica", musicVol);
+            PlayerPrefs.Save();
+            AplicarVolumenMusicaGlobal(musicVol);
+        }
+
+        float nuevoMusic = GUI.HorizontalSlider(new Rect(panelX + 90, yPos + 8, panelW - 180, 24), musicVol, 0f, 1f);
+        if (Mathf.Abs(nuevoMusic - musicVol) > 0.005f)
+        {
+            PlayerPrefs.SetFloat("VolumenMusica", nuevoMusic);
+            PlayerPrefs.Save();
+            AplicarVolumenMusicaGlobal(nuevoMusic);
+        }
+
+        if (GUI.Button(new Rect(panelX + panelW - 79, yPos, 44, 32), "＋", miniBtnStyle))
+        {
+            musicVol = Mathf.Clamp01(musicVol + 0.1f);
+            PlayerPrefs.SetFloat("VolumenMusica", musicVol);
+            PlayerPrefs.Save();
+            AplicarVolumenMusicaGlobal(musicVol);
+        }
+
+        // --- 3. ACCIONES Y BOTONES DE NAVEGACIÓN ---
+        yPos += 55;
+        GUIStyle btnActionStyle = new GUIStyle(GUI.skin.button);
+        btnActionStyle.fontSize = 15;
+        btnActionStyle.fontStyle = FontStyle.Bold;
+
+        // Botón Continuar
+        if (GUI.Button(new Rect(panelX + 35, yPos, panelW - 70, 40), "▶ CONTINUAR PARTIDA", btnActionStyle))
+        {
+            AlternarMenuAjustes();
+        }
+
+        yPos += 48;
+        string activeScene = SceneManager.GetActiveScene().name;
+        bool esMenu = activeScene.ToLower().Contains("menu");
+
+        if (!esMenu)
+        {
+            // Botón Reiniciar Nivel y Menú Principal
+            float btnHalf = (panelW - 80) * 0.5f;
+            if (GUI.Button(new Rect(panelX + 35, yPos, btnHalf, 38), "↺ REINICIAR", btnActionStyle))
+            {
+                AlternarMenuAjustes();
+                SceneManager.LoadScene(activeScene);
+            }
+            if (GUI.Button(new Rect(panelX + 45 + btnHalf, yPos, btnHalf, 38), "🏠 MENÚ PRINCIPAL", btnActionStyle))
+            {
+                AlternarMenuAjustes();
+                SceneManager.LoadScene("MenuPrincipal");
+            }
+        }
+        else
+        {
+            // En el menú principal solo mostramos un botón para cerrar
+            if (GUI.Button(new Rect(panelX + 35, yPos, panelW - 70, 38), "✓ LISTO", btnActionStyle))
+            {
+                AlternarMenuAjustes();
+            }
+        }
+
+        ResponsiveGUIHelper.EndScaledGUI(prevMatrix);
+    }
+
+    private void AplicarVolumenMusicaGlobal(float vol)
+    {
+        AudioSource[] allSources = FindObjectsOfType<AudioSource>();
+        foreach (AudioSource src in allSources)
+        {
+            if (src != null && src.loop)
+            {
+                src.volume = vol;
+            }
+        }
     }
 }

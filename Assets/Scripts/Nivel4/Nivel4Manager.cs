@@ -403,7 +403,7 @@ public class Nivel4Manager : MonoBehaviour
 
         if (ModalLoreAbierto)
         {
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space))
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || TouchControlsManager.IsInteractTriggered() || TouchControlsManager.IsJumpTriggered())
             {
                 ModalLoreAbierto = false;
             }
@@ -1100,8 +1100,11 @@ public class Nivel4Manager : MonoBehaviour
             DibujarAnuncioCentroPantalla();
         }
 
-        // 4. Barra inferior de controles (estilo consistente con niveles anteriores)
-        DibujarBarraControlesInferior();
+        // 4. Barra inferior de controles (Solo visible en Laptop / PC, oculta en Celular y Tablet)
+        if (TouchControlsManager.DebeMostrarAyudaTeclado)
+        {
+            DibujarBarraControlesInferior();
+        }
     }
 
     private void DibujarBarraControlesInferior()

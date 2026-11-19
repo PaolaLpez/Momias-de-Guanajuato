@@ -2647,10 +2647,13 @@ public class SistemaMomiaYMicrofonoNivel2 : MonoBehaviour
                 }
             }
 
-            // Pie de controles discreto abajo
-            GUI.Label(new Rect(12f, vh - 22f, Mathf.Min(920f, vw - 24f), 18f),
-                "<color=#888888>WASD/Flechas: Mover | Ctrl/C: Modo Sigilo | Shift: Correr (¡Hace ruido!) | Espacio: Saltar | E: Interactuar | M/P: Plano | ESC: Configuración</color>",
-                estiloTextoCuadrante);
+            // Pie de controles discreto abajo (Solo visible en Laptop / PC, oculto en Celular y Tablet)
+            if (TouchControlsManager.DebeMostrarAyudaTeclado)
+            {
+                GUI.Label(new Rect(12f, vh - 22f, Mathf.Min(920f, vw - 24f), 18f),
+                    "<color=#888888>WASD/Flechas: Mover | Ctrl/C: Modo Sigilo | Shift: Correr (¡Hace ruido!) | Espacio: Saltar | E: Interactuar | M/P: Plano | ESC: Configuración</color>",
+                    estiloTextoCuadrante);
+            }
 
             if (menuConfiguracionAbierto)
             {

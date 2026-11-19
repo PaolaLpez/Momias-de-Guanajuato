@@ -128,7 +128,7 @@ public class CirioBenditoNivel4 : MonoBehaviour
                 }
             }
 
-            if (jugadorCerca && Time.timeScale > 0f && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)))
+            if (jugadorCerca && Time.timeScale > 0f && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || TouchControlsManager.IsInteractTriggered() || TouchControlsManager.IsJumpTriggered()))
             {
                 if (PuedeEncender())
                 {

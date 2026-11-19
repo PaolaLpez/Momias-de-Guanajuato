@@ -236,12 +236,13 @@ public class InteractableObject : MonoBehaviour, IInteractable
 
     public string GetPromptText()
     {
+        string prefijo = TouchControlsManager.DebeMostrarAyudaTeclado ? "[E] " : "";
         switch (interactableType)
         {
-            case InteractableType.LoreTablet: return $"[E] Leer Crónica: {loreTitle}";
-            case InteractableType.CandleAltar: return "[E] Encender Veladora";
-            case InteractableType.OfficeDesk: return "[E] Abrir Cajón";
-            default: return "[E] Buscar";
+            case InteractableType.LoreTablet: return $"{prefijo}Leer Crónica: {loreTitle}";
+            case InteractableType.CandleAltar: return $"{prefijo}Encender Veladora";
+            case InteractableType.OfficeDesk: return $"{prefijo}Abrir Cajón";
+            default: return $"{prefijo}Buscar";
         }
     }
 

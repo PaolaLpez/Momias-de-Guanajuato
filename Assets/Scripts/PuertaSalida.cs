@@ -266,7 +266,8 @@ public class PuertaSalida : MonoBehaviour
                     }
                     else
                     {
-                        texto = "<color=#55FF55><b>[E] Abrir Portón de Escape</b></color>";
+                        string prefijoE = TouchControlsManager.DebeMostrarAyudaTeclado ? "[E] " : "";
+                        texto = $"<color=#55FF55><b>{prefijoE}Abrir Portón de Escape</b></color>";
                     }
 
                     GUI.color = new Color(0.08f, 0.08f, 0.12f, 0.94f);

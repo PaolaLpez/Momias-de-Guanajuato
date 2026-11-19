@@ -204,9 +204,12 @@ public class Nivel2Manager : MonoBehaviour
                 GUI.Label(alertRect, $"<color=#FF3333>⚠ {alertaRuidoTexto} ⚠</color>", alertStyle);
             }
 
-            // Mini guía de controles en el pie de pantalla
-            GUI.Label(new Rect(12, vh - 24, Mathf.Min(600f, vw - 24f), 20),
-                "<color=#888888>WASD/Flechas: Mover | Shift: Correr (¡Peligro de ruido!) | E: Interactuar/Esconderse | ESC: Menú</color>", textStyle);
+            // Mini guía de controles en el pie de pantalla (Solo visible en Laptop / PC)
+            if (TouchControlsManager.DebeMostrarAyudaTeclado)
+            {
+                GUI.Label(new Rect(12, vh - 24, Mathf.Min(600f, vw - 24f), 20),
+                    "<color=#888888>WASD/Flechas: Mover | Shift: Correr (¡Peligro de ruido!) | E: Interactuar/Esconderse | ESC: Menú</color>", textStyle);
+            }
 
             // 2. MODAL DE VICTORIA
             if (nivelCompletado)

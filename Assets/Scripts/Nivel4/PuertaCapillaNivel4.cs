@@ -45,7 +45,7 @@ public class PuertaCapillaNivel4 : MonoBehaviour
 
         if (jugadorCerca && Time.timeScale > 0f)
         {
-            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space))
+            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || TouchControlsManager.IsInteractTriggered() || TouchControlsManager.IsJumpTriggered())
             {
                 if (Abierta)
                 {

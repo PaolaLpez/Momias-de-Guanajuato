@@ -165,7 +165,8 @@ public class SistemaIluminacionMuseo : MonoBehaviour
             float rectY = pad + boxH + 6f;
             Rect rect = new Rect(vw - btnW - pad, rectY, btnW, btnH);
 
-            string label = lucesEncendidas ? "[L] Luces: <color=#FFD700>ENCENDIDAS</color>" : "[L] Luces: <color=#FFAAAA>APAGADAS</color>";
+            string prefijoL = TouchControlsManager.DebeMostrarAyudaTeclado ? "[L] " : "";
+            string label = lucesEncendidas ? $"{prefijoL}Luces: <color=#FFD700>ENCENDIDAS</color>" : $"{prefijoL}Luces: <color=#FFAAAA>APAGADAS</color>";
 
             GUIStyle style = new GUIStyle(GUI.skin.button);
             style.fontSize = 11;

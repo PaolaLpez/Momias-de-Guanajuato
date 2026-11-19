@@ -157,6 +157,33 @@ public class VigilanteNivel4 : MonoBehaviour
         AsegurarLinternaTacticalMano();
     }
 
+    private void Start()
+    {
+        RestablecerEstadoDePie();
+    }
+
+    /// <summary>
+    /// Restablece la postura erguida de la vigilante al iniciar el nivel (fiel a los otros niveles).
+    /// </summary>
+    public void RestablecerEstadoDePie()
+    {
+        toggleSigiloC = false;
+        ModoSigiloActivo = false;
+        EstaCorriendo = false;
+        if (TouchControlsManager.Instance != null)
+        {
+            TouchControlsManager.Instance.ResetearEstadosPorNivel();
+        }
+        animIndex = 0;
+        animIndexCrouch = 0;
+        animTimer = 0f;
+        transform.localScale = escalaOriginal;
+        if (sr != null && idleSprite != null)
+        {
+            sr.sprite = idleSprite;
+        }
+    }
+
     private void CargarSprites()
     {
         // 1. Caminata y carrera normales
@@ -222,8 +249,18 @@ public class VigilanteNivel4 : MonoBehaviour
             return;
         }
 
-        // 1. Captura de Input de Movimiento
-        inputMovimiento = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")).normalized;
+        // 1. Captura de Input de Movimiento (Teclado y Joystick Táctil en Celular/Tablet)
+        float moveX = Input.GetAxisRaw("Horizontal");
+        float moveY = Input.GetAxisRaw("Vertical");
+
+        Vector2 touchDir = TouchControlsManager.Movement;
+        if (touchDir.sqrMagnitude > 0.04f)
+        {
+            moveX += touchDir.x;
+            moveY += touchDir.y;
+        }
+
+        inputMovimiento = new Vector2(moveX, moveY).normalized;
         if (inputMovimiento.sqrMagnitude > 0.05f)
         {
             direccionMirada = inputMovimiento;
@@ -231,18 +268,30 @@ public class VigilanteNivel4 : MonoBehaviour
 
         // La tecla [M] la controla CameraFollow según el desbloqueo de 2 reliquias en Nivel4Manager
 
-        // 2. Control de Modo Sigilo (Ctrl mantenido o C para alternar)
+        // 2. Control de Modo Sigilo (Ctrl mantenido o C para alternar, o botón táctil de Sigilo)
         if (Input.GetKeyDown(KeyCode.C))
         {
             toggleSigiloC = !toggleSigiloC;
+            if (TouchControlsManager.Instance != null)
+            {
+                TouchControlsManager.Instance.SetStealth(toggleSigiloC);
+            }
         }
 
         bool ctrlPresionado = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-        ModoSigiloActivo = ctrlPresionado || toggleSigiloC;
+        bool touchSigilo = TouchControlsManager.IsStealth;
+        ModoSigiloActivo = ctrlPresionado || toggleSigiloC || touchSigilo;
 
-        // 3. Control de Carrera (Shift mantenido)
+        // 3. Control de Carrera (Shift mantenido o botón Correr táctil)
         bool shiftPresionado = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        EstaCorriendo = shiftPresionado && !ModoSigiloActivo && inputMovimiento.sqrMagnitude > 0.05f;
+        bool touchCorrer = TouchControlsManager.IsRunning;
+        EstaCorriendo = (shiftPresionado || touchCorrer) && !ModoSigiloActivo && inputMovimiento.sqrMagnitude > 0.05f;
+
+        if (EstaCorriendo && toggleSigiloC)
+        {
+            toggleSigiloC = false;
+            if (TouchControlsManager.Instance != null) TouchControlsManager.Instance.SetStealth(false);
+        }
 
         // 4. Control de Linterna (F)
         if (Input.GetKeyDown(KeyCode.F))

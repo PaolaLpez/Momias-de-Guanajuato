@@ -547,36 +547,44 @@ public class LoreUIController : MonoBehaviour
         float btnH = 28f * s;
 
         // Botón Anterior
-        float btnW1 = 110f * s;
-        if (GUI.Button(new Rect(noteRect.x + 25 * s, btnY, btnW1, btnH), "◀ ANTERIOR [A]", buttonStyle))
+        bool mostrarTeclas = TouchControlsManager.DebeMostrarAyudaTeclado;
+        string btnAntText = mostrarTeclas ? "◀ ANTERIOR [A]" : "◀ ANTERIOR";
+        float btnW1 = (mostrarTeclas ? 110f : 95f) * s;
+        if (GUI.Button(new Rect(noteRect.x + 25 * s, btnY, btnW1, btnH), btnAntText, buttonStyle))
         {
             PreviousNote();
         }
 
         // Botón Ver Todas (Catálogo)
-        float btnW2 = 135f * s;
-        if (GUI.Button(new Rect(noteRect.x + 30 * s + btnW1, btnY, btnW2, btnH), "VER TODAS [Tab]", buttonActiveStyle))
+        string btnCatText = mostrarTeclas ? "VER TODAS [Tab]" : "VER TODAS";
+        float btnW2 = (mostrarTeclas ? 135f : 105f) * s;
+        if (GUI.Button(new Rect(noteRect.x + 30 * s + btnW1, btnY, btnW2, btnH), btnCatText, buttonActiveStyle))
         {
             isCatalogMode = true;
             PlayPaperSound();
         }
 
         // Botón Siguiente
-        float btnW3 = 110f * s;
-        if (GUI.Button(new Rect(noteRect.x + 35 * s + btnW1 + btnW2, btnY, btnW3, btnH), "SIGUIENTE [D] ▶", buttonStyle))
+        string btnSigText = mostrarTeclas ? "SIGUIENTE [D] ▶" : "SIGUIENTE ▶";
+        float btnW3 = (mostrarTeclas ? 110f : 95f) * s;
+        if (GUI.Button(new Rect(noteRect.x + 35 * s + btnW1 + btnW2, btnY, btnW3, btnH), btnSigText, buttonStyle))
         {
             NextNote();
         }
 
         // Botón Guardar / Cerrar
-        float btnW4 = 145f * s;
-        if (GUI.Button(new Rect(noteRect.x + noteRect.width - btnW4 - 25 * s, btnY, btnW4, btnH), "GUARDAR NOTA [E]", buttonStyle))
+        string btnGuardarText = mostrarTeclas ? "GUARDAR NOTA [E]" : "GUARDAR NOTA";
+        float btnW4 = (mostrarTeclas ? 145f : 120f) * s;
+        if (GUI.Button(new Rect(noteRect.x + noteRect.width - btnW4 - 25 * s, btnY, btnW4, btnH), btnGuardarText, buttonStyle))
         {
             CloseLorePanel();
         }
 
+        string instruccionText = mostrarTeclas
+            ? "<color=#443322>Presiona [E] para guardar  |  [A]/[D] o Pestañas para cambiar  |  [Tab] Índice</color>"
+            : "<color=#443322>Toca GUARDAR NOTA o pulsa las pestañas para cambiar</color>";
         GUI.Label(new Rect(noteRect.x + 15 * s, noteRect.y + noteRect.height - 20f * s, noteRect.width - 30 * s, 18 * s),
-            "<color=#443322>Presiona [E] para guardar  |  [A]/[D] o Pestañas para cambiar  |  [Tab] Índice</color>", instructionStyle);
+            instruccionText, instructionStyle);
     }
 
     private void RenderCatalogMode(Rect noteRect, float s)
@@ -625,7 +633,9 @@ public class LoreUIController : MonoBehaviour
             PlayPaperSound();
         }
 
-        if (GUI.Button(new Rect(noteRect.x + noteRect.width - 150 * s, btnY, 120 * s, btnH), "CERRAR [E]", buttonStyle))
+        string btnCerrarText = TouchControlsManager.DebeMostrarAyudaTeclado ? "CERRAR [E]" : "CERRAR";
+        float btnW = (TouchControlsManager.DebeMostrarAyudaTeclado ? 120f : 100f) * s;
+        if (GUI.Button(new Rect(noteRect.x + noteRect.width - btnW - 30 * s, btnY, btnW, btnH), btnCerrarText, buttonStyle))
         {
             CloseLorePanel();
         }

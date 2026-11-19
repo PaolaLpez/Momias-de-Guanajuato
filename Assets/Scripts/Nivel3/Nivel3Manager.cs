@@ -819,17 +819,20 @@ public class Nivel3Manager : MonoBehaviour
                 GUI.Box(new Rect((vw - pw) * 0.5f, vh - 46f, pw, 34f), promptInteraccionTexto, pStyle);
             }
 
-            // 7. Pie de controles discreto con atajo de configuración (como en Nivel 2)
-            GUIStyle controlStyle = new GUIStyle(GUI.skin.label)
+            // 7. Pie de controles discreto con atajo de configuración (Solo visible en Laptop / PC)
+            if (TouchControlsManager.DebeMostrarAyudaTeclado)
             {
-                fontSize = 11,
-                alignment = TextAnchor.MiddleLeft,
-                richText = true
-            };
-            controlStyle.normal.textColor = new Color(0.70f, 0.74f, 0.80f, 0.85f);
-            GUI.Label(new Rect(14f, vh - 18f, vw - 28f, 16f),
-                "<color=#888888>WASD: Mover | Shift: Correr | Espacio: Saltar | [TAB] Monitor CCTV | [ESC] Configuración y Audio</color>",
-                controlStyle);
+                GUIStyle controlStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 11,
+                    alignment = TextAnchor.MiddleLeft,
+                    richText = true
+                };
+                controlStyle.normal.textColor = new Color(0.70f, 0.74f, 0.80f, 0.85f);
+                GUI.Label(new Rect(14f, vh - 18f, vw - 28f, 16f),
+                    "<color=#888888>WASD: Mover | Shift: Correr | Espacio: Saltar | [TAB] Monitor CCTV | [ESC] Configuración y Audio</color>",
+                    controlStyle);
+            }
         }
         finally
         {

@@ -225,15 +225,22 @@ public class Nivel1Manager : MonoBehaviour
             float barraW = 120f;
             float barraH = 10f;
 
-            GUI.Box(new Rect(10, 10, 210, 60), "", boxStyle);
-            GUI.Label(new Rect(18, 12, 190, 16), "VIGILANTE", headerStyle);
+            float padX = 86f;
+            float padY = 10f;
+            float boxW = 226f;
+            float boxH = 72f;
+
+            GUI.Box(new Rect(padX, padY, boxW, boxH), "", boxStyle);
+            GUI.Label(new Rect(padX + 8, padY + 2, boxW - 16, 16), "VIGILANTE", headerStyle);
             float pctVigilante = player != null ? Mathf.Clamp01(player.vidaActual / player.vidaMaxima) : 0f;
-            GUI.DrawTexture(new Rect(18, 30, barraW, barraH), texFondoBarra);
-            GUI.DrawTexture(new Rect(18, 30, barraW * pctVigilante, barraH), texVidaVigilante);
-            GUI.Label(new Rect(144, 27, 60, 16), $"{(int)(pctVigilante * 100)}%", textStyle);
+            GUI.DrawTexture(new Rect(padX + 8, padY + 20, barraW, barraH), texFondoBarra);
+            GUI.DrawTexture(new Rect(padX + 8, padY + 20, barraW * pctVigilante, barraH), texVidaVigilante);
+            GUI.Label(new Rect(padX + 8 + barraW + 6, padY + 17, 60, 16), $"{(int)(pctVigilante * 100)}%", textStyle);
 
             string objText = (player != null && player.tieneLlave) ? "<color=#FFD700>✓ Llave lista (Ve a Cripta)</color>" : "Busca la llave en Galería";
-            GUI.Label(new Rect(18, 44, 190, 16), "Obj: " + objText, textStyle);
+            GUIStyle objStyle = new GUIStyle(textStyle);
+            objStyle.wordWrap = true;
+            GUI.Label(new Rect(padX + 8, padY + 34, boxW - 16, 32), "Obj: " + objText, objStyle);
 
             // 2. RELOJ DEL MUSEO (CENTRO SUPERIOR: 12:00 AM A 1:00 AM)
             float relojW = 230f;
@@ -248,7 +255,8 @@ public class Nivel1Manager : MonoBehaviour
             GUI.Label(new Rect(relojRect.x, relojRect.y + 27, relojW, 18), $"<color=#CCCCCC>Escapa antes de la 1:00 AM ({tiempoRestanteStr})</color>", clockSubStyle);
 
             // Botón de mapa completo / cámara jugador debajo del reloj
-            string mapBtnText = (camFollow != null && camFollow.EstaViendoMapaCompleto()) ? "[M] Zoom Jugador" : "[M] Ver Museo Completo";
+            string prefijoM = TouchControlsManager.DebeMostrarAyudaTeclado ? "[M] " : "";
+            string mapBtnText = (camFollow != null && camFollow.EstaViendoMapaCompleto()) ? $"{prefijoM}Zoom Jugador" : $"{prefijoM}Ver Museo Completo";
             if (GUI.Button(new Rect((vw - 160) / 2f, relojRect.yMax + 5, 160, 22), mapBtnText, buttonStyle))
             {
                 if (camFollow != null) camFollow.AlternarMapaCompleto();
@@ -265,8 +273,11 @@ public class Nivel1Manager : MonoBehaviour
             string alerta = (momia != null && momia.estaSiendoObservada) ? "<color=#66FF66>● Quieta (La miras)</color>" : "<color=#FF4444>▲ Acechando (No la miras)</color>";
             GUI.Label(new Rect(vw - 200, 44, 180, 16), alerta, textStyle);
 
-            // Mini guía de controles en la esquina inferior izquierda
-            GUI.Label(new Rect(10, vh - 24, Mathf.Min(480f, vw - 20f), 20), "<color=#AAAAAA>Flechas: Mover | Espacio: Saltar | Z: Tolete | X: Pistola | M: Ver Mapa</color>", textStyle);
+            // Mini guía de controles en la esquina inferior izquierda (Solo visible en Laptop / PC)
+            if (TouchControlsManager.DebeMostrarAyudaTeclado)
+            {
+                GUI.Label(new Rect(10, vh - 24, Mathf.Min(480f, vw - 20f), 20), "<color=#AAAAAA>Flechas: Mover | Espacio: Saltar | Z: Tolete | X: Pistola | M: Ver Mapa</color>", textStyle);
+            }
 
             // 4. MODAL DE VICTORIA
             if (nivelCompletado)

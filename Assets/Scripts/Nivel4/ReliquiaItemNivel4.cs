@@ -88,7 +88,7 @@ public class ReliquiaItemNivel4 : MonoBehaviour
 
         if (!jugadorCerca || Time.timeScale == 0f) return;
 
-        if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space))
+        if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || TouchControlsManager.IsInteractTriggered() || TouchControlsManager.IsJumpTriggered())
         {
             Interactuar();
         }
